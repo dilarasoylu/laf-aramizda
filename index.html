@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="description" content="Laf Aramızda — Arkadaş grupları için sohbetten doğan yazılı blöf ve cümle tamamlama oyunu." />
+  <meta name="theme-color" content="#F7F2E8" />
+  <title>Laf Aramızda — Yazılı Blöf Oyunu</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,700;1,9..144,500&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="paper-grain" aria-hidden="true"></div>
+
+  <div id="app-shell" class="app-shell">
+    <header id="topbar" class="topbar hidden">
+      <div class="topbar-left">
+        <button id="btn-home-logo" class="brand-mini" type="button" title="Ana sayfa">
+          Laf Aramızda
+        </button>
+        <span id="topbar-room-pill" class="room-code-tag hidden" title="Oda kodu"></span>
+      </div>
+      <div class="topbar-right">
+        <span id="conn-badge" class="conn-badge hidden"></span>
+        <button id="btn-scoreboard-toggle" class="icon-btn hidden" type="button" aria-label="Skor tablosu">
+          Skor
+        </button>
+        <button id="btn-leave-room" class="icon-btn icon-btn-subtle hidden" type="button" aria-label="Odadan çık">
+          Çık
+        </button>
+      </div>
+    </header>
+
+    <main id="stage" class="stage" aria-live="polite"></main>
+  </div>
+
+  <!-- Slide-over scoreboard / custom prompt modal -->
+  <div id="modal-backdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div id="modal-card" class="modal-card">
+      <div class="modal-header">
+        <h2 id="modal-title" class="modal-title"></h2>
+        <button id="modal-close" class="icon-btn" type="button" aria-label="Kapat">✕</button>
+      </div>
+      <div id="modal-body" class="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Toast notifications -->
+  <div id="toast-region" class="toast-region" aria-live="assertive"></div>
+
+  <!-- External client-side libraries with CDN fallbacks -->
+  <script
+    src="https://cdn.jsdelivr.net/npm/mqtt@5/dist/mqtt.min.js"
+    onerror="this.onerror=null;this.src='https://unpkg.com/mqtt@5/dist/mqtt.min.js';"
+  ></script>
+  <script
+    src="https://cdn.jsdelivr.net/npm/qrcode-generator@2.0.4/dist/qrcode.min.js"
+    onerror="this.onerror=null;this.src='https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js';"
+  ></script>
+
+  <script src="./crypto.js"></script>
+  <script src="./prompts.js"></script>
+  <script src="./transport.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
