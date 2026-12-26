@@ -114,6 +114,10 @@
         'Bugünkü muhabbet yarın mesajlaşarak devam etse, {X:gen} konuyu açacağı ilk cümle: "___"',
         "Bu akşam eve döndüğünde {X:gen} kendi kendine gülüp hatırlayacağı küçük an: ___",
         "Bu masadakilerle 10 saatlik tren yolculuğuna çıksa, {X:gen} yanına mutlaka alacağı garip şey: ___",
+        "Bu akşam bu masadan bir kişiyle ortak iş kuracak olsa, {X:gen} seçeceği en absürt sektör: ___",
+        "Şu an bu odadan tek bir nesneyi hatıra diye gizlice cebine atsa, {X} neyi alırdı: ___",
+        'Bu akşamın gizli kahramanı (bir eşya, yiyecek ya da an) {X:dat} göre kesinlikle: ___',
+        "Bu masadaki sohbeti dışarıdan dinleyen bir yabancı {X} hakkında kesin şunu sanırdı: ___",
       ],
     },
     karakter: {
@@ -143,6 +147,87 @@
         'Yabancı biriyle asansörde 30 saniye sessiz kalınca {X:gen} içinden geçirdiği cümle: "___"',
         '{X} bir gün anılarını kitap yapsa, kapağındaki alt başlık kesin şu olurdu: "___"',
         "{X:gen} dışarıdan çok soğukkanlı görünse de aslında fena halde gerildiği an: ___",
+        "Uzun bir yolculukta yanında oturan kişi durmadan konuşsa, {X:gen} kaçış stratejisi: ___",
+        "{X:gen} bir şeyi kaybettiğinde ilk aradığı ama asla orada olmayan yer: ___",
+        "Kalabalık bir davette kimseyi tanımadığı ilk 10 dakikada {X:gen} yaptığı standart hareket: ___",
+        "{X:gen} yorgunluktan beyni durduğunda en sık yaptığı küçük sakarlık: ___",
+      ],
+    },
+    itiraf: {
+      id: "itiraf",
+      label: "Tatlı İtiraflar",
+      description: "Ağırlık yapmayan, gülümseten küçük sırlar ve itiraflar",
+      prompts: [
+        '{X:gen} hâlâ gizlice sevdiği ama "artık büyüdüm" diye pek itiraf etmediği şey: ___',
+        '{X:gen} bir ortamdan kibarca kaçmak için en iyi uydurduğu bahane: "___"',
+        "{X:gen} duşta ya da yolda yürürken kafasında tekrar tekrar oynatıp düzelttiği klasik an: ___",
+        "{X:gen} telefon notlarında görsek şaşıracağımız en tuhaf kayıt: ___",
+        "{X:gen} bir şeyi aslında bilmediği halde karşıdakine bozuntuya vermeden idare ettiği konu: ___",
+        "{X:gen} gece yarısı mutfağa inip yaptığı en garip ama lezzetli atıştırmalık: ___",
+        '{X:gen} gizlice "nasıl yapılır" diye Google\'da arattığı en utandırıcı derecede basit şey: ___',
+        "{X:gen} birine son dakikada hediye alması gerekince kurtarıcı olarak sarıldığı şey: ___",
+        "{X:gen} herkes bayılırken içinden hiç anlam veremediği ama sırf ayıp olmasın diye beğendiği şey: ___",
+        "{X:gen} tek başına kaldığında kimse görmüyor diye yaptığı en tuhaf alışkanlık: ___",
+        "{X:gen} yıllar önce yaptığı ama hâlâ aklına gelince yüzünü buruşturduğu minik utanç anı: ___",
+        '{X:gen} "5 dakikaya çıkıyorum" dediğinde aslında o an gerçekten yaptığı şey: ___',
+        "{X:gen} bir diziyi, kitabı ya da filmi bitirmiş gibi yapıp aslında yarım bıraktığı örnek: ___",
+        "{X:gen} çok ciddiye alınacak bir ortamda gülmesini zor tuttuğu bir durum: ___",
+        "{X:gen} telefonunda yıllardır açmadığı ama silmeye de kıyamadığı uygulama veya dosya: ___",
+        "{X:gen} bir yere geç kaldığında yolda aklından kurduğu en yaratıcı mazeret: ___",
+        "{X:gen} başkalarının evine gittiğinde gizlice ilk dikkat ettiği detay: ___",
+        "{X:gen} kendine söz verip her seferinde bozduğu en masum kural: ___",
+        "{X:gen} bir mağazada ya da kafede sadece ayıp olmasın diye yaptığı gereksiz hareket: ___",
+        "{X:gen} YouTube veya TikTok geçmişinde görsek en çok şaşıracağımız kategori: ___",
+      ],
+    },
+    ikilem: {
+      id: "ikilem",
+      label: "Tercih & Fikir",
+      description: "Masada hararetli tartışma başlatan tercihler ve iddialı fikirler",
+      prompts: [
+        '{X:gen} masadaki çoğu kişinin karşı çıkacağını bildiği ama sonuna kadar savunduğu iddialı fikri: "___"',
+        "{X} dünyadan tek bir sesi, kuralı veya alışkanlığı sonsuza kadar silebilse, neyi seçerdi: ___",
+        '{X:gen} "bedava verseler bile asla yapmam" dediği ama başkalarının bayıldığı aktivite: ___',
+        "Sağlık sorunu olmayacak olsa, {X} bir yıl boyunca sadece tek bir yemeği seçse ne olurdu: ___",
+        "{X:gen} bir tatil planında asla pazarlık etmediği, olmazsa olmaz tek şart: ___",
+        "{X:gen} zaman makinesiyle sadece 10 dakikalığına gidip uzaktan izleyip dönmek isteyeceği an: ___",
+        "{X} yarın sabah bambaşka bir mesleğe sıfırdan geçse, en beklenmedik ama yakışacak tercih: ___",
+        '{X:gen} "insanlar bunu niye bu kadar abartıyor" diye içten içe şaşırdığı popüler şey: ___',
+        "{X} hayatının geri kalanında tek bir mevsimde yaşayacak olsa, o mevsimde en çok özleyeceği şey: ___",
+        "{X:gen} bir ev arkadaşı ilanına mutlaka koyacağı en tuhaf ama dürüst şart: ___",
+        "Eğer {X} bir hayvanla 5 dakika akıcı Türkçe sohbet edebilse, hangi hayvana ne sorardı: ___",
+        "{X:gen} bir restoranda menüye bakmadan doğrudan elediği yemek veya detay: ___",
+        "{X} hayatındaki tek bir günlük işi (uyku hariç) ömür boyu bir robota devredebilse, neyi verirdi: ___",
+        "{X:gen} bir film veya diziyi ilk kez izliyormuş gibi hafızasından silip tekrar yaşamak istediği yapım: ___",
+        "{X} bir adaya düşse yanına işe yarar 3 şey yerine sırf keyfi için alacağı tek saçma şey: ___",
+        "{X:gen} para ve zaman sınırı olmasa sırf meraktan öğreneceği en alakasız beceri: ___",
+        "{X:gen} kesinlikle fazla abartıldığını düşündüğü bir yetişkinlik ritüeli: ___",
+        "{X} tüm şehrin duyacağı bir hoparlörden tek bir kural ilan etse: \"___\"",
+      ],
+    },
+    mesaj: {
+      id: "mesaj",
+      label: "Mesaj & Diyalog",
+      description: "Replik, mesaj ve kısa metin tamamlamaları",
+      prompts: [
+        '{X} gece 02.15\'te gruba tek bir mesaj atıp telefonunu uçak moduna alsa, o mesaj şu olurdu: "___"',
+        '{X:gen} CV\'sine asla yazamayacağı ama aslında en gerçekçi yetenek maddesi: "___"',
+        'Birisi {X:dat} "sana bir şey söyleyeceğim ama kızma" dediğinde {X:gen} aklına gelen ilk senaryo: "___"',
+        '{X:gen} evinin girişine koyacağı aşırı dürüst karşılama paspasında şu yazardı: "___"',
+        '{X} aşırı dürüst bir tanışma profili açsa, biyografisinin ilk satırı şu olurdu: "___"',
+        '{X:gen} kendi hakkında yazacağı 1 yıldızlı kullanıcı yorumu: "___"',
+        '{X} yarın şehrin en büyük panosunu kiralayıp tek bir cümle yazdırsa: "___"',
+        '{X:gen} telefonunda kurulu olabilecek en garip alarm ismi: "___"',
+        '{X:gen} otomatik "şu an müsait değilim" mesajı tamamen dürüst olsaydı şöyle derdi: "___"',
+        '{X} eski sevgilisine ya da eski patronuna yanlışlıkla gönderse en çok panikleyeceği mesaj: "___"',
+        '{X:gen} hayatının şu dönemini özetleyen haber manşeti: "___"',
+        '{X} bir falcıya gitse, falcının fincana bakıp şaşırarak söyleyeceği ilk cümle: "___"',
+        '{X:gen} telefonuna "acil durum notu" diye kaydetse şaşırmayacağımız cümle: "___"',
+        '{X} bir ürünün kutusunun üstündeki uyarı etiketi olsaydı üzerinde ne yazardı: "___"',
+        '{X:gen} bir tartışmayı tek cümleyle kapatmak için kullandığı gizli silah cümlesi: "___"',
+        '{X} 80 yaşında torunlarına bu yılları anlatırken abartarak söyleyeceği cümle: "___"',
+        '{X:gen} çalışma veya yaşam felsefesini özetleyen en dürüst slogan: "___"',
+        '{X} bir kafede Wi-Fi şifresi belirlese, kesin şu olurdu: "___"',
       ],
     },
     senaryo: {
@@ -168,6 +253,10 @@
         "{X} bir günlüğüne belediye başkanı olsa, ilk 24 saatte yasaklayacağı şey: ___",
         'Yanlışlıkla bir ödül töreninde sahneye çağrılsa, {X:gen} doğaçlama ilk cümlesi: "___"',
         "{X:gen} kuracağı bir uygulama ya da girişimin kimsenin istemediği ama tutacak fikri: ___",
+        "{X} bir polisiye romanda baş şüpheli olsa, dedektifin bulacağı en tuhaf ipucu: ___",
+        "Bir lunaparkta {X:gen} adını taşıyan oyuncak açılsa, binenleri ne bekliyor olurdu: ___",
+        "{X} bir olimpiyat dalı icat etse ve altın madalya alsa, o dal ne olurdu: ___",
+        "{X:gen} hayatını anlatan belgeselin en dramatik bölümünün adı: \"___\"",
       ],
     },
   };
@@ -186,17 +275,9 @@
   const ROOM_WORDS = [
     "KAHVE", "MASA", "SOHBET", "GECE", "CAY", "KEDI", "BLOF", "SIR",
     "MUM", "LIMON", "FINCAN", "FIRTINA", "KUZEY", "MARTI", "BULUT",
-    "SEKER", "PASTA", "DOST", "KAPI", "SES", "NOT", "MÜZIK", "YILDIZ",
+    "SEKER", "PASTA", "DOST", "KAPI", "SES", "NOT", "MUZIK", "YILDIZ",
     "SAHIL", "DENIZ", "KUM", "ORMAN", "DALGA", "RADYO", "PLAK",
-  ].map((w) =>
-    w
-      .replace(/Ü/g, "U")
-      .replace(/Ö/g, "O")
-      .replace(/Ş/g, "S")
-      .replace(/Ç/g, "C")
-      .replace(/Ğ/g, "G")
-      .replace(/İ/g, "I")
-  );
+  ];
 
   function generateRoomCode() {
     const word = ROOM_WORDS[Math.floor(Math.random() * ROOM_WORDS.length)];
@@ -208,6 +289,7 @@
 
   global.LafPrompts = {
     DECKS,
+    ALL_DECK_IDS: Object.keys(DECKS),
     AVATARS,
     trName,
     escapeHtml,

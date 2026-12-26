@@ -1067,6 +1067,11 @@ body {
   padding: 14px;
 }
 
+.award-tile.is-me {
+  background: var(--accent-soft);
+  border-color: rgba(197, 72, 45, 0.35);
+}
+
 .award-title {
   font-size: 0.78rem;
   font-weight: 700;

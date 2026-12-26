@@ -7,6 +7,7 @@
 
   const {
     DECKS,
+    ALL_DECK_IDS,
     AVATARS,
     escapeHtml,
     formatPromptHtml,
@@ -191,7 +192,7 @@
       phase: "lobby", // "lobby" | "prompt_pick" | "writing" | "voting" | "reveal" | "gameover"
       players: isSharedScreen ? [] : [hostPlayer],
       settings: {
-        decks: ["sohbet", "karakter", "senaryo"],
+        decks: ALL_DECK_IDS.slice(),
         roundsMode: "once", // "once" | "twice" | "free"
         focusBalancePoint: true,
         bestBluffBonus: true,
@@ -206,15 +207,33 @@
     };
   }
 
+  function createEmptyStats() {
+    return {
+      fooledCount: 0,
+      truthFound: 0,
+      bestBluffVotes: 0,
+      focusRounds: 0,
+      focusUnsolved: 0,
+      focusSolvedTotal: 0,
+      fooledByOthers: 0,
+      totalCharsWritten: 0,
+      answersWritten: 0,
+      firstSubmitCount: 0,
+      lastSubmitCount: 0,
+      loneWolfVotes: 0,
+    };
+  }
+
   function ensurePlayerStats(state, playerId) {
     if (!state.stats[playerId]) {
-      state.stats[playerId] = {
-        fooledCount: 0,
-        truthFound: 0,
-        bestBluffVotes: 0,
-        focusRounds: 0,
-        focusUnsolved: 0,
-      };
+      state.stats[playerId] = createEmptyStats();
+    } else {
+      const defaults = createEmptyStats();
+      for (const k of Object.keys(defaults)) {
+        if (typeof state.stats[playerId][k] !== "number") {
+          state.stats[playerId][k] = 0;
+        }
+      }
     }
     return state.stats[playerId];
   }
@@ -225,15 +244,15 @@
       const deck = DECKS[deckId];
       if (!deck) continue;
       for (const text of deck.prompts) {
-        pool.push({ text, deckLabel: deck.label });
+        pool.push({ text, deckId, deckLabel: deck.label });
       }
     }
     for (const cp of state.customPrompts) {
-      pool.push({ text: cp.text, deckLabel: "Bizim Sorularımız", isCustom: true });
+      pool.push({ text: cp.text, deckId: "custom", deckLabel: "Bizim Sorularımız", isCustom: true });
     }
     if (pool.length === 0) {
       for (const text of DECKS.sohbet.prompts) {
-        pool.push({ text, deckLabel: DECKS.sohbet.label });
+        pool.push({ text, deckId: "sohbet", deckLabel: DECKS.sohbet.label });
       }
     }
     return pool;
@@ -243,15 +262,33 @@
     const pool = getPromptPool(state);
     const unused = pool.filter((p) => !state.usedPromptTexts.includes(p.text));
     const source = unused.length >= count ? unused : pool;
-    // Prioritize custom prompts slightly if unused
-    const customUnused = unused.filter((p) => p.isCustom);
     const picked = [];
+    const usedDecks = new Set();
+
+    // Prioritize 1 unused custom prompt when available
+    const customUnused = unused.filter((p) => p.isCustom);
     if (customUnused.length > 0) {
-      picked.push(shuffle(customUnused)[0]);
+      const chosenCustom = shuffle(customUnused)[0];
+      picked.push(chosenCustom);
+      usedDecks.add(chosenCustom.deckId);
     }
-    const rest = shuffle(source.filter((p) => !picked.some((x) => x.text === p.text)));
-    while (picked.length < count && rest.length > 0) {
-      picked.push(rest.shift());
+
+    // Spread remaining candidates across distinct decks for maximum variety
+    const shuffled = shuffle(source.filter((p) => !picked.some((x) => x.text === p.text)));
+    for (const item of shuffled) {
+      if (picked.length >= count) break;
+      if (!usedDecks.has(item.deckId)) {
+        picked.push(item);
+        usedDecks.add(item.deckId);
+      }
+    }
+
+    // Fill any remaining slots if fewer decks than requested candidates
+    for (const item of shuffled) {
+      if (picked.length >= count) break;
+      if (!picked.some((x) => x.text === item.text)) {
+        picked.push(item);
+      }
     }
     return picked;
   }
@@ -341,13 +378,7 @@
     }
     hs.players.forEach((p) => {
       p.score = 0;
-      hs.stats[p.id] = {
-        fooledCount: 0,
-        truthFound: 0,
-        bestBluffVotes: 0,
-        focusRounds: 0,
-        focusUnsolved: 0,
-      };
+      hs.stats[p.id] = createEmptyStats();
     });
     hs.usedPromptTexts = [];
     hs.roundNumber = 0;
@@ -394,10 +425,11 @@
     hs.round = {
       number: hs.roundNumber,
       focusId,
-      candidates: drawCandidatePrompts(hs, 2),
+      candidates: drawCandidatePrompts(hs, 3),
       promptText: "",
       deckLabel: "",
-      submissions: {}, // { [playerId]: { text, nonce, isTruth } }
+      submissions: {}, // { [playerId]: { text, nonce, isTruth, submittedAt } }
+      submitOrder: [],
       shuffledOptions: [],
       truthVotes: {}, // { [voterId]: optionId }
       bestVotes: {}, // { [voterId]: optionId }
@@ -413,7 +445,7 @@
   function hostRerollCandidates() {
     const hs = runtime.hostState;
     if (!hs || hs.phase !== "prompt_pick" || !hs.round) return;
-    hs.round.candidates = drawCandidatePrompts(hs, 2);
+    hs.round.candidates = drawCandidatePrompts(hs, 3);
     hostSyncAndRender();
   }
 
@@ -462,7 +494,10 @@
       }
     }
 
-    hs.round.submissions[playerId] = { text: clean, nonce: nonce || uid("n"), isTruth };
+    hs.round.submissions[playerId] = { text: clean, nonce: nonce || uid("n"), isTruth, submittedAt: Date.now() };
+    if (!Array.isArray(hs.round.submitOrder)) hs.round.submitOrder = [];
+    hs.round.submitOrder = hs.round.submitOrder.filter((id) => id !== playerId);
+    hs.round.submitOrder.push(playerId);
 
     // Auto-advance once all players have submitted
     const allDone = hs.players.every((p) => Boolean(hs.round.submissions[p.id]));
@@ -576,6 +611,18 @@
     }
     const bestWinners = maxBest > 0 ? Object.keys(bestCounts).filter((pid) => bestCounts[pid] === maxBest) : [];
 
+    // Record writing & speed stats for this round
+    const order = Array.isArray(r.submitOrder) ? r.submitOrder : Object.keys(r.submissions || {});
+    if (order.length >= 2) {
+      ensurePlayerStats(hs, order[0]).firstSubmitCount += 1;
+      ensurePlayerStats(hs, order[order.length - 1]).lastSubmitCount += 1;
+    }
+    for (const [authorId, sub] of Object.entries(r.submissions || {})) {
+      const st = ensurePlayerStats(hs, authorId);
+      st.answersWritten += 1;
+      st.totalCharsWritten += String(sub.text || "").trim().length;
+    }
+
     const revealOptions = r.shuffledOptions.map((opt) => {
       const voters = Object.entries(r.truthVotes)
         .filter(([_vid, oid]) => oid === opt.id)
@@ -583,6 +630,10 @@
       const bestVoters = Object.entries(r.bestVotes)
         .filter(([_vid, oid]) => oid === opt.id)
         .map(([vid]) => vid);
+
+      if (voters.length === 1 && Object.keys(r.truthVotes).length >= 3) {
+        ensurePlayerStats(hs, voters[0]).loneWolfVotes += 1;
+      }
 
       if (opt.isTruth) {
         truthGuessCount = voters.length;
@@ -595,6 +646,9 @@
         if (fooled > 0) {
           deltas[opt.authorId] = (deltas[opt.authorId] || 0) + fooled * 2;
           ensurePlayerStats(hs, opt.authorId).fooledCount += fooled;
+          for (const vid of voters) {
+            ensurePlayerStats(hs, vid).fooledByOthers += 1;
+          }
         }
       }
 
@@ -612,6 +666,7 @@
     let focusGotBalance = false;
     const focusStats = ensurePlayerStats(hs, r.focusId);
     focusStats.focusRounds += 1;
+    focusStats.focusSolvedTotal += truthGuessCount;
     if (truthGuessCount === 0) {
       focusStats.focusUnsolved += 1;
     } else if (hs.settings.focusBalancePoint) {
@@ -1032,7 +1087,7 @@
     runtime.pp = {
       step: "setup", // "setup" | "prompt_pick" | "cover_write" | "write" | "cover_vote" | "vote" | "reveal" | "gameover"
       setupNames: ["", "", ""],
-      decks: ["sohbet", "karakter", "senaryo"],
+      decks: ALL_DECK_IDS.slice(),
       customPrompts: [],
       usedPromptTexts: [],
       focusBalancePoint: true,
@@ -1063,7 +1118,7 @@
     }));
     pp.stats = {};
     pp.players.forEach((p) => {
-      pp.stats[p.id] = { fooledCount: 0, truthFound: 0, bestBluffVotes: 0, focusRounds: 0, focusUnsolved: 0 };
+      pp.stats[p.id] = createEmptyStats();
     });
     pp.roundNumber = 0;
     pp.usedPromptTexts = [];
@@ -1077,7 +1132,7 @@
       customPrompts: pp.customPrompts,
       usedPromptTexts: pp.usedPromptTexts,
     };
-    return drawCandidatePrompts(fakeState, 2);
+    return drawCandidatePrompts(fakeState, 3);
   }
 
   function ppNextRound() {
@@ -1208,6 +1263,12 @@
     const maxBest = Math.max(0, ...Object.values(bestCounts));
     const bestWinners = maxBest > 0 ? Object.keys(bestCounts).filter((pid) => bestCounts[pid] === maxBest) : [];
 
+    for (const [authorId, sub] of Object.entries(r.submissions || {})) {
+      const st = ensurePlayerStats(pp, authorId);
+      st.answersWritten += 1;
+      st.totalCharsWritten += String(sub.text || "").trim().length;
+    }
+
     r.revealOptions = r.shuffledOptions.map((opt) => {
       const voters = Object.entries(r.truthVotes)
         .filter(([_vid, oid]) => oid === opt.id)
@@ -1216,22 +1277,31 @@
         .filter(([_vid, oid]) => oid === opt.id)
         .map(([vid]) => vid);
 
+      if (voters.length === 1 && Object.keys(r.truthVotes).length >= 3) {
+        ensurePlayerStats(pp, voters[0]).loneWolfVotes += 1;
+      }
+
       if (opt.isTruth) {
         truthGuessCount = voters.length;
         voters.forEach((vid) => {
           deltas[vid] += 1;
-          pp.stats[vid].truthFound += 1;
+          ensurePlayerStats(pp, vid).truthFound += 1;
         });
       } else if (voters.length > 0) {
         deltas[opt.authorId] += voters.length * 2;
-        pp.stats[opt.authorId].fooledCount += voters.length;
+        ensurePlayerStats(pp, opt.authorId).fooledCount += voters.length;
+        voters.forEach((vid) => {
+          ensurePlayerStats(pp, vid).fooledByOthers += 1;
+        });
       }
       return { id: opt.id, text: opt.text, authorId: opt.authorId, isTruth: opt.isTruth, voters, bestVoters };
     });
 
-    pp.stats[r.focusId].focusRounds += 1;
+    const ppFocusStats = ensurePlayerStats(pp, r.focusId);
+    ppFocusStats.focusRounds += 1;
+    ppFocusStats.focusSolvedTotal += truthGuessCount;
     if (truthGuessCount === 0) {
-      pp.stats[r.focusId].focusUnsolved += 1;
+      ppFocusStats.focusUnsolved += 1;
     } else if (pp.focusBalancePoint) {
       deltas[r.focusId] += 1;
       r.focusGotBalance = true;
@@ -1307,59 +1377,163 @@
     `;
   }
 
+  function deterministicHash(str) {
+    let h = 2166136261;
+    const s = String(str || "");
+    for (let i = 0; i < s.length; i++) {
+      h ^= s.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return h >>> 0;
+  }
+
+  const FALLBACK_NICKNAMES = [
+    { title: "Masanın Neşesi", desc: "Oyunun havasını yükseltti, iyi ki bu masadaydı" },
+    { title: "Gizli Joker", desc: "Asıl büyük hamlesini bir dahaki oyuna sakladı" },
+    { title: "Stratejik Gözlemci", desc: "Herkesi sessizce okudu, bir sonraki elde tehlikeli" },
+    { title: "Kaos Mühendisi", desc: "Masaya tatlı bir şüphe tohumu ekti" },
+    { title: "Sohbetin Ruhu", desc: "Bu akşamın en keyifli renklerinden biriydi" },
+    { title: "Sürpriz Faktörü", desc: "Ne yazacağı hiç tahmin edilemeyen joker oyuncu" },
+    { title: "Soğukkanlı Taktisyen", desc: "Hiç renk vermeden oyunu okudu" },
+    { title: "Masadaki Dedektif", desc: "Her şıkkı ince ince süzdü, kolay lokma değil" },
+    { title: "İyi Niyet Elçisi", desc: "Kimseyi kırmadan oyunu güzelleştirdi" },
+    { title: "Gece Kuşu", desc: "Bu saatte bile enerjisini hiç düşürmedi" },
+    { title: "Kulak Misafiri", desc: "Sohbetteki en küçük detayları bile kaçırmadı" },
+    { title: "Buz Kıran", desc: "Ortamı ısıtan hamlelerle masayı hareketlendirdi" },
+  ];
+
   function computeAwards(players, stats) {
-    const awards = [];
-    const pickTop = (fn, minVal) => {
-      let best = null;
-      let val = minVal || 1;
+    if (!players || players.length === 0) return [];
+    const statOf = (p) => (stats && stats[p.id]) || {};
+    const assigned = new Map(); // playerId -> { playerId, title, winner, desc }
+    const usedTitles = new Set();
+
+    const assignToBest = (title, scoreFn, minVal, descFn, preferLowest) => {
+      let chosen = null;
+      let chosenVal = null;
       for (const p of players) {
-        const s = stats[p.id] || {};
-        const v = fn(s);
-        if (v >= val) {
-          val = v;
-          best = p;
+        if (assigned.has(p.id)) continue;
+        const val = scoreFn(p, statOf(p));
+        if (val === null || val === undefined || Number.isNaN(val)) continue;
+        if (!preferLowest && val < minVal) continue;
+        if (preferLowest && val <= 0) continue;
+        if (
+          chosen === null ||
+          (preferLowest ? val < chosenVal : val > chosenVal) ||
+          (val === chosenVal && p.score > chosen.score)
+        ) {
+          chosen = p;
+          chosenVal = val;
         }
       }
-      return best ? { player: best, val } : null;
+      if (chosen && !usedTitles.has(title)) {
+        usedTitles.add(title);
+        assigned.set(chosen.id, {
+          playerId: chosen.id,
+          title,
+          winner: `${chosen.avatar} ${chosen.name}`,
+          desc: descFn(chosenVal, chosen, statOf(chosen)),
+        });
+      }
     };
 
-    const liar = pickTop((s) => s.fooledCount || 0, 1);
-    if (liar) {
-      awards.push({
-        title: "Usta Yalancı",
-        winner: `${liar.player.avatar} ${liar.player.name}`,
-        desc: `${liar.val} kişiyi blöfüne düşürdü`,
+    // 1. Primary stat-driven nicknames (each assigned to a distinct player)
+    assignToBest(
+      "Usta Yalancı",
+      (_p, s) => s.fooledCount || 0,
+      1,
+      (v) => `${v} kişiyi blöfüne düşürdü`
+    );
+    assignToBest(
+      "İnsan Sarrafı",
+      (_p, s) => s.truthFound || 0,
+      1,
+      (v) => `${v} kez gerçek cevabı nokta atışı buldu`
+    );
+    assignToBest(
+      "Masanın Senaristi",
+      (_p, s) => s.bestBluffVotes || 0,
+      1,
+      (v) => `${v} kez "En İyi Blöf" yıldızı kaptı`
+    );
+    assignToBest(
+      "Kapalı Kutu",
+      (_p, s) => s.focusUnsolved || 0,
+      1,
+      (v) => `${v} turda kimse gerçek cevabını çözemedi`
+    );
+    assignToBest(
+      "Temiz Kalp",
+      (_p, s) => s.fooledByOthers || 0,
+      1,
+      (v) => `${v} kez arkadaşlarının blöfüne inandı`
+    );
+    assignToBest(
+      "Açık Kitap",
+      (_p, s) => s.focusSolvedTotal || 0,
+      2,
+      (v) => `Odak kişiyken ${v} kişi onu şıp diye tanıdı`
+    );
+    assignToBest(
+      "Hızlı Kalem",
+      (_p, s) => s.firstSubmitCount || 0,
+      1,
+      (v) => `${v} turda cevabını ilk gönderen oldu`
+    );
+    assignToBest(
+      "Son Saniye Sanatçısı",
+      (_p, s) => s.lastSubmitCount || 0,
+      1,
+      (v) => `${v} turda en son ama özenle düşünüp gönderdi`
+    );
+    assignToBest(
+      "Roman Yazar",
+      (_p, s) => (s.answersWritten > 0 ? Math.round(s.totalCharsWritten / s.answersWritten) : 0),
+      34,
+      (v) => `Ortalama ${v} karakterlik detaylı cevaplarla döktürdü`
+    );
+    assignToBest(
+      "Az ve Öz",
+      (_p, s) => (s.answersWritten > 0 ? Math.round(s.totalCharsWritten / s.answersWritten) : null),
+      1,
+      (v) => `Ortalama ${v} karakterle kısa ve net oynadı`,
+      true
+    );
+    assignToBest(
+      "Yalnız Kurt",
+      (_p, s) => s.loneWolfVotes || 0,
+      1,
+      (v) => `${v} kez çoğunluktan bambaşka bir şık seçti`
+    );
+    assignToBest(
+      "Sessiz Tehlike",
+      (p) => p.score || 0,
+      2,
+      (v) => `Çaktırmadan ${v} puan topladı`
+    );
+
+    // 2. Guaranteed unique fallback nickname for EVERY remaining player (100% deterministic across phones)
+    const remaining = players.filter((p) => !assigned.has(p.id));
+    if (remaining.length > 0) {
+      const seed = deterministicHash(players.map((p) => p.name).join("|"));
+      const available = FALLBACK_NICKNAMES.filter((f) => !usedTitles.has(f.title));
+      remaining.forEach((p, idx) => {
+        const pick = available.length > 0
+          ? available.splice((seed + deterministicHash(p.id) + idx) % available.length, 1)[0]
+          : { title: `Efsane Oyuncu #${idx + 1}`, desc: "Bu gecenin unutulmaz masasında yerini aldı" };
+        usedTitles.add(pick.title);
+        assigned.set(p.id, {
+          playerId: p.id,
+          title: pick.title,
+          winner: `${p.avatar} ${p.name}`,
+          desc: pick.desc,
+        });
       });
     }
 
-    const detective = pickTop((s) => s.truthFound || 0, 1);
-    if (detective) {
-      awards.push({
-        title: "İnsan Sarrafı",
-        winner: `${detective.player.avatar} ${detective.player.name}`,
-        desc: `${detective.val} kez gerçek cevabı yakaladı`,
-      });
-    }
-
-    const writer = pickTop((s) => s.bestBluffVotes || 0, 1);
-    if (writer) {
-      awards.push({
-        title: "Masanın Senaristi",
-        winner: `${writer.player.avatar} ${writer.player.name}`,
-        desc: `${writer.val} kez "En İyi Blöf" seçildi`,
-      });
-    }
-
-    const mystery = pickTop((s) => s.focusUnsolved || 0, 1);
-    if (mystery) {
-      awards.push({
-        title: "Kapalı Kutu",
-        winner: `${mystery.player.avatar} ${mystery.player.name}`,
-        desc: `${mystery.val} turda kimse gerçeğini bulamadı`,
-      });
-    }
-
-    return awards;
+    // Return ordered by final scoreboard rank so every player sees themselves clearly
+    const sortedPlayers = players.slice().sort((a, b) => b.score - a.score);
+    return sortedPlayers.map((p) => assigned.get(p.id)).filter(Boolean);
   }
 
   function renderRevealOptionsHtml(players, revealOptions, bestBluffWinnerIds) {
@@ -1755,7 +1929,7 @@
       <section class="card">
         <p class="section-label">Oyun Ayarları</p>
         <div class="field">
-          <label>Soru Desteleri</label>
+          <label>Soru Desteleri (${getPromptPool(st).length} soru aktif)</label>
           <div class="chip-group">${deckChips}</div>
         </div>
 
@@ -2330,12 +2504,12 @@
         awards.length
           ? `
             <section class="card">
-              <p class="section-label">Gecenin Ünvanları</p>
+              <p class="section-label">Gecenin Lakapları (Herkese Özel)</p>
               <div class="awards-grid">
                 ${awards
                   .map(
                     (a) => `
-                      <div class="award-tile">
+                      <div class="award-tile ${a.playerId === runtime.playerId ? "is-me" : ""}">
                         <div class="award-title">${escapeHtml(a.title)}</div>
                         <div class="award-winner">${escapeHtml(a.winner)}</div>
                         <div class="small-note">${escapeHtml(a.desc)}</div>
@@ -2680,7 +2854,7 @@
         </section>
         ${
           awards.length
-            ? `<section class="card"><p class="section-label">Gecenin Ünvanları</p><div class="awards-grid">${awards
+            ? `<section class="card"><p class="section-label">Gecenin Lakapları (Herkese Özel)</p><div class="awards-grid">${awards
                 .map(
                   (a) =>
                     `<div class="award-tile"><div class="award-title">${escapeHtml(a.title)}</div><div class="award-winner">${escapeHtml(a.winner)}</div><div class="small-note">${escapeHtml(a.desc)}</div></div>`
